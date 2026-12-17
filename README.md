@@ -51,12 +51,13 @@ src/
 │   └── RequireAuth.tsx         # guard'ы: RequireAuth, RequireRole
 │
 ├── lib/
+│   ├── issues.ts               # загрузка списка и смена статуса
 │   ├── labels.ts               # человекочитаемые подписи статусов и ролей
 │   └── format.ts               # formatDate, shortId, pluralize, getInitials
 │
 ├── components/                 # переиспользуемые куски UI
-│   ├── Layout.tsx              # каркас: Sidebar + Header + <Outlet/>
-│   ├── Sidebar.tsx             # навигация (Link + активный пункт)
+│   ├── Layout.tsx              # каркас: Header + <Outlet/>
+│   ├── Dialog.tsx              # модальное окно и возврат фокуса
 │   ├── Header.tsx              # шапка с пользователем и logout
 │   ├── Brand.tsx
 │   ├── Loading.tsx
@@ -71,7 +72,7 @@ src/
 │
 └── pages/                      # экраны, привязанные к маршрутам
     ├── LoginPage.tsx           # /login
-    ├── OverviewPage.tsx        # /
+    ├── OverviewPage.tsx        # /profile
     ├── IssuesPage.tsx          # /issues
     ├── CreateIssuePage.tsx     # /issues/new
     ├── IssueDetailsPage.tsx    # /issues/:issueId
@@ -81,20 +82,20 @@ src/
 
 ## Маршруты
 
-| URL ↕▾ | Компонент ↕▾ | Доступ ↕▾ |
+| URL | Компонент | Доступ |
 |---|---|---|
-| −`/login` | LoginPage | публичный |
-| −`/` | OverviewPage | авторизованные |
-| −`/issues` | IssuesPage | авторизованные |
-| −`/issues/new` | CreateIssuePage | авторизованные (UI) |
-| −`/issues/:issueId` | IssueDetailsPage | авторизованные |
-| −`/users` | UsersPage | ADMIN |
-| −`*` | NotFoundPage | все |
-⚙
+| `/login` | LoginPage | публичный |
+| `/` | переход на `/issues` | авторизованные |
+| `/profile` | OverviewPage | авторизованные, по нажатию на имя |
+| `/issues` | IssuesPage | авторизованные |
+| `/issues/new` | CreateIssuePage | RESIDENT |
+| `/issues/:issueId` | IssueDetailsPage | владелец, REVIEWER, ADMIN |
+| `/users` | UsersPage | ADMIN |
+| `*` | NotFoundPage | все |
 
-Guard для `/users` реализован через `<RequireRole role="ADMIN">`.
-Все остальные приватные маршруты обёрнуты в pathless layout-route
-`<Route element={<RequireAuth><Layout/></RequireAuth>}>`.
+RequireAuth сохраняет адрес для возврата после входа. RequireRole ограничивает создание заявок и управление пользователями. Сервис заявок проверяет доступ к каждой карточке.
+
+Форма создания и карточка открываются поверх списка. Клиент загружает доступные заявки порциями по 100 через `limit` и `offset`, сортирует отфильтрованный список по `createdAt` и показывает по пять строк. REVIEWER и ADMIN могут переводить заявки из NEW в IN_PROGRESS и из IN_PROGRESS в CLOSED. Каждая выбранная заявка обновляется отдельным PATCH. При частичном успехе выбранными остаются заявки с ошибкой.
 
 ## Аутентификация
 
@@ -196,4 +197,3 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     }
     return body as T;
 }
-

@@ -1,15 +1,14 @@
 import {useEffect, useState} from 'react';
 import type {FormEvent} from 'react';
-import {useNavigate} from 'react-router-dom';
+import Dialog from '../components/Dialog';
+import {useIssueActions} from './IssuesPage';
 import {apiRequest} from '../api';
 import type {Issue, IssueCategory} from '../api';
-import PageHeading from '../components/PageHeading';
-import Field from '../components/Field';
 import NoticeBox from '../components/NoticeBox';
 import type {Notice} from '../components/NoticeBox';
 
 export default function CreateIssuePage() {
-    const navigate = useNavigate();
+    const {created, dismiss} = useIssueActions();
     const [categories, setCategories] = useState<IssueCategory[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -31,13 +30,13 @@ export default function CreateIssuePage() {
             const issue = await apiRequest<Issue>('/api/v1/issues', {
                 method: 'POST',
                 body: JSON.stringify({
-                    title: String(form.get('title')),
-                    description: String(form.get('description')),
+                    title: String(form.get('title')).trim(),
+                    description: String(form.get('description')).trim(),
                     categoryId: String(form.get('categoryId')),
-                    locationDetails: String(form.get('locationDetails'))
+                    locationDetails: String(form.get('locationDetails')).trim()
                 })
             });
-            navigate(`/issues/${issue.id}`);
+            created(issue);
         } catch (e) {
             setNotice({type: 'error', text: e instanceof Error ? e.message : 'Не удалось создать заявку'});
         } finally {
@@ -45,53 +44,25 @@ export default function CreateIssuePage() {
         }
     }
 
-    return (
-        <div className="view-stack narrow-view">
-            <PageHeading
-                eyebrow="Новое обращение"
-                title="Создать заявку"
-                description="Опишите проблему — ответственный сотрудник увидит её в рабочей очереди."
-                action={
-                    <button className="quiet-button" type="button" onClick={() => navigate('/issues')}>
-                        ← Назад к списку
-                    </button>
-                }
-            />
-            <form className="panel form-card" onSubmit={submit}>
-                <div className="form-intro">
-                    <span className="form-icon">✦</span>
-                    <div>
-                        <h2>Что случилось?</h2>
-                        <p>Чем подробнее описание, тем быстрее мы сможем помочь.</p>
-                    </div>
-                </div>
-                <Field label="Название проблемы">
-                    <input name="title" maxLength={150} placeholder="Например, не работает лампочка" required/>
-                </Field>
-                <Field label="Категория">
-                    <select name="categoryId" disabled={loading} required>
-                        <option value="">{loading ? 'Загружаем категории…' : 'Выберите категорию'}</option>
-                        {categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}
-                    </select>
-                </Field>
-                <Field label="Где это произошло?" hint="Укажите конкретное место: этаж, коридор, кухня и т. д.">
-                    <input name="locationDetails" maxLength={250} placeholder="Например, коридор на 3 этаже"
-                           required/>
-                </Field>
-                <Field label="Описание">
-                    <textarea name="description" rows={6} placeholder="Расскажите подробнее, что произошло…"
-                              required/>
-                </Field>
-                <NoticeBox notice={notice}/>
-                <div className="form-actions">
-                    <button type="button" className="secondary-button" onClick={() => navigate('/issues')}>
-                        Отменить
-                    </button>
-                    <button className="primary-button" disabled={saving}>
-                        {saving ? 'Отправляем…' : 'Отправить заявку'}<span>→</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    );
+    return <Dialog titleId="create-title" onDismiss={() => !saving && dismiss()}>
+        <h2 id="create-title">Новая заявка</h2>
+        <form id="create-form" onSubmit={submit}>
+            <label>Что случилось?<input name="title" maxLength={150} required/></label>
+            <label>Категория
+                <select name="categoryId" disabled={loading} required>
+                    <option value="">{loading ? 'Загружаем категории…' : 'Выберите категорию'}</option>
+                    {categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}
+                </select>
+            </label>
+            <label>Место<input name="locationDetails" maxLength={250} required/></label>
+            <label>Описание<textarea name="description" rows={3} required/></label>
+            <NoticeBox notice={notice}/>
+            <div className="dialog-actions">
+                <button type="button" className="secondary" disabled={saving} onClick={dismiss}>Отмена</button>
+                <button className="primary" disabled={saving || loading || !categories.length}>
+                    {saving ? 'Отправляем…' : 'Отправить заявку'}
+                </button>
+            </div>
+        </form>
+    </Dialog>;
 }
