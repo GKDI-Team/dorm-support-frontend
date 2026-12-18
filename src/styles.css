@@ -124,7 +124,8 @@ table { width: 100%; border-collapse: collapse; table-layout: fixed; border-top:
 th, td { padding: 8px 14px; text-align: left; overflow-wrap: anywhere; }
 th { background: #f6f5f1; color: var(--muted); font-size: 12px; }
 td { border-top: 1px solid #ebeae5; }
-tbody tr:hover { background: #faf9f6; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: color-mix(in srgb, var(--status-tint) 65%, white); }
 .check { width: 37px; padding-right: 2px; }
 .check input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
 tbody tr:has(.check input:checked) { background: var(--status-tint); }
@@ -135,13 +136,27 @@ tbody tr .check input:checked { accent-color: var(--status-accent); }
 .date { width: 109px; }
 .issue-label, .text-button { padding: 0; border: 0; background: transparent; color: var(--accent); text-align: left; font-weight: 650; }
 .issue-label { display: block; }
-.issue-label:hover, .text-button:hover { text-decoration: underline; }
+tbody tr:hover .issue-label, .text-button:hover { text-decoration: underline; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 .pill::before { content: ''; width: 6px; height: 6px; background: var(--status-accent); }
 .empty { padding: 11px 14px; border-top: 1px solid var(--line); color: var(--muted); }
 .pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--line); }
-.pagination p { color: var(--muted); font-variant-numeric: tabular-nums; }
-.pagination div { display: flex; gap: 6px; }
+.pagination label, .pagination div { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.page-summary { flex-wrap: wrap; }
+.page-limit { position: relative; }
+.page-limit > span {
+  position: absolute;
+  inset: 3px 30px 3px 8px;
+  display: flex;
+  align-items: center;
+  padding-left: 5px;
+  background: white;
+  color: #252b34;
+  font-weight: 600;
+  pointer-events: none;
+}
+.pagination p { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pagination select { min-width: 124px; flex-shrink: 0; border-color: #d6d5cf; border-radius: 6px; cursor: pointer; }
 dialog { width: min(460px, calc(100% - 24px)); padding: 19px; border: 1px solid #b7c0ca; border-radius: 3px; color: #222830; }
 dialog::backdrop { background: #1a25356b; }
 dialog p { margin-top: 10px; }
@@ -278,6 +293,13 @@ dialog p { margin-top: 10px; }
 #create-form { display: grid; gap: 10px; margin-top: 13px; }
 #create-form label { display: grid; gap: 3px; }
 #create-form :is(input, select, textarea) { width: 100%; padding: 5px 8px; border: 1px solid #b7c0ca; border-radius: 3px; }
+#create-form select, .pagination select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M2 2l4 4 4-4' fill='none' stroke='%23252b34' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
 #create-form textarea { resize: vertical; }
 @media (max-width: 565px) {
   main { padding-top: 16px; }

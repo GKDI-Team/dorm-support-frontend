@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef, type ReactNode} from 'react';
+import {useLayoutEffect, useRef, type MouseEvent, type ReactNode} from 'react';
 
 interface Props {
     titleId: string;
@@ -7,8 +7,16 @@ interface Props {
     detail?: boolean;
 }
 
+function isBackdrop(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return false;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom;
+}
+
 export default function Dialog({titleId, children, onDismiss, detail}: Props) {
     const ref = useRef<HTMLDialogElement>(null);
+    const startedOutside = useRef(false);
 
     useLayoutEffect(() => {
         const dialog = ref.current!;
@@ -25,6 +33,12 @@ export default function Dialog({titleId, children, onDismiss, detail}: Props) {
     }, []);
 
     return <dialog ref={ref} aria-labelledby={titleId} className={detail ? 'detail-dialog' : undefined}
+                   onPointerDown={event => {
+                       startedOutside.current = !!detail && isBackdrop(event);
+                   }}
+                   onClick={event => {
+                       if (startedOutside.current && isBackdrop(event)) onDismiss();
+                   }}
                    onCancel={event => {
                        event.preventDefault();
                        onDismiss();

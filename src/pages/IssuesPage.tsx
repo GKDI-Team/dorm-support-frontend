@@ -3,13 +3,13 @@ import {Outlet, useNavigate, useOutletContext} from 'react-router-dom';
 import type {Issue, IssueStatus} from '../api';
 import {useAuth} from '../auth/AuthContext';
 import Dialog from '../components/Dialog';
-import {shortId} from '../lib/format';
+import {pluralize, shortId} from '../lib/format';
 import {canProcess, changeStatus, fetchIssues, nextStatus} from '../lib/issues';
 import {statusLabels} from '../lib/labels';
 
 const filters = {all: 'Все заявки', NEW: 'Новые', IN_PROGRESS: 'В работе', CLOSED: 'Закрытые'};
 type Filter = keyof typeof filters;
-const pageSize = 5;
+const pageSizes = [5, 10, 20, 50];
 const dateLabel = new Intl.DateTimeFormat('ru', {day: 'numeric', month: 'short'});
 
 interface IssueActions {
@@ -38,6 +38,7 @@ export default function IssuesPage() {
     const [filter, setFilter] = useState<Filter>('all');
     const [ascending, setAscending] = useState(false);
     const [page, setPage] = useState(0);
+    const [pageLimit, setPageLimit] = useState('5');
     const [selected, setSelected] = useState<string[]>([]);
     const [confirm, setConfirm] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -61,6 +62,7 @@ export default function IssuesPage() {
         .sort((a, b) => (ascending ? 1 : -1) *
             (Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id))),
     [issues, filter, ascending]);
+    const pageSize = pageLimit === 'all' ? Math.max(1, filtered.length) : Number(pageLimit);
     const lastPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
     const currentPage = Math.min(page, lastPage);
     const first = currentPage * pageSize;
@@ -169,15 +171,19 @@ export default function IssuesPage() {
                     <th className="date" aria-sort={direction}>Создана</th>
                 </tr></thead>
                 <tbody>{visible.map(issue =>
-                    <tr key={issue.id} data-status={issue.status}>
+                    <tr key={issue.id} data-status={issue.status} onClick={event => {
+                        if (event.target instanceof HTMLInputElement) return;
+                        event.currentTarget.querySelector<HTMLButtonElement>('.issue-label')?.focus({preventScroll: true});
+                        navigate('/issues/' + issue.id);
+                    }}>
                         {staff && <td className="check">{nextStatus[issue.status] &&
                             <input type="checkbox" aria-label={`Выбрать заявку №${shortId(issue.id)}`}
                                    checked={selected.includes(issue.id)} onChange={() => toggle(issue.id)}/>}</td>}
                         <td>
-                            <button className="issue-label" onClick={() => navigate('/issues/' + issue.id)}>
+                            <button className="issue-label">
                                 {issue.title}
                             </button>
-                            <small>№{shortId(issue.id)} · {issue.categoryName}</small>
+                            <small>{issue.categoryName}</small>
                         </td>
                         <td className="place">{issue.locationDetails}</td>
                         <td><span className="pill">{statusLabels[issue.status]}</span></td>
@@ -186,12 +192,34 @@ export default function IssuesPage() {
             </table>
             {error ? <p className="empty error" role="alert">{error}</p> :
                 !visible.length && <p className="empty">{loading ? 'Загружаем заявки…' : 'Заявок с таким статусом пока нет.'}</p>}
-            {lastPage > 0 && <nav className="pagination" aria-label="Страницы заявок">
-                <p role="status">{first + 1}–{first + visible.length} из {filtered.length}</p>
-                <div>
-                    <button className="secondary" disabled={!currentPage} onClick={() => changePage(currentPage - 1)}>Назад</button>
-                    <button className="secondary" disabled={currentPage === lastPage} onClick={() => changePage(currentPage + 1)}>Дальше</button>
+            {filtered.length > 0 && <nav className="pagination" aria-label="Страницы заявок">
+                <div className="page-summary">
+                    <label>
+                        На странице
+                        <span className="page-limit">
+                            <select value={pageLimit} onChange={event => {
+                                setPageLimit(event.target.value);
+                                changePage(0);
+                            }}>
+                                {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                                <option value="all">Все заявки</option>
+                            </select>
+                            <span aria-hidden="true">
+                                {pageLimit === 'all' ? 'Все заявки' : `${pageSize} ${pluralize(pageSize)}`}
+                            </span>
+                        </span>
+                    </label>
+                    <p role="status">
+                        {pageLimit === 'all'
+                            ? `${filtered.length} ${pluralize(filtered.length)}`
+                            : `${first + 1}–${first + visible.length} из ${filtered.length}`}
+                    </p>
                 </div>
+                {lastPage > 0 && <div>
+                    <button className="secondary" disabled={!currentPage} onClick={() => changePage(currentPage - 1)}>Назад</button>
+                    <p>{currentPage + 1} из {lastPage + 1}</p>
+                    <button className="secondary" disabled={currentPage === lastPage} onClick={() => changePage(currentPage + 1)}>Дальше</button>
+                </div>}
             </nav>}
             <div className="feedback" role="status">{feedback}</div>
         </section>

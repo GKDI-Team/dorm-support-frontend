@@ -16,7 +16,11 @@ export default function CreateIssuePage() {
 
     useEffect(() => {
         apiRequest<IssueCategory[]>('/api/v1/categories')
-            .then(setCategories)
+            .then(list => {
+                const standard = list.filter(category => category.name !== 'Другое');
+                const other = list.filter(category => category.name === 'Другое');
+                setCategories([...standard, ...other]);
+            })
             .catch(() => setNotice({type: 'error', text: 'Не удалось загрузить категории'}))
             .finally(() => setLoading(false));
     }, []);
@@ -49,8 +53,8 @@ export default function CreateIssuePage() {
         <form id="create-form" onSubmit={submit}>
             <label>Что случилось?<input name="title" maxLength={150} required/></label>
             <label>Категория
-                <select name="categoryId" disabled={loading} required>
-                    <option value="">{loading ? 'Загружаем категории…' : 'Выберите категорию'}</option>
+                <select name="categoryId" defaultValue="" disabled={loading} required>
+                    <option value="" disabled hidden>{loading ? 'Загружаем категории…' : 'Выберите категорию'}</option>
                     {categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}
                 </select>
             </label>
