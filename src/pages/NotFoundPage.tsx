@@ -11,7 +11,7 @@ export default function NotFoundPage() {
                         <p>Такого адреса в DormSupport нет</p>
                     </div>
                 </div>
-                <Link className="primary-button full-width" to="/">Вернуться на главную</Link>
+                <Link className="primary" to="/">Вернуться на главную</Link>
             </section>
         </main>
     );

@@ -1,154 +1,91 @@
-import {useEffect, useState} from 'react';
-import {Link, useParams} from 'react-router-dom';
-import {apiRequest} from '../api';
-import type {IssueDetails, IssueStatus} from '../api';
+import {useEffect, useRef, useState} from 'react';
+import {useParams} from 'react-router-dom';
+import {apiRequest, type IssueDetails} from '../api';
 import {useAuth} from '../auth/AuthContext';
-import PageHeading from '../components/PageHeading';
-import NoticeBox from '../components/NoticeBox';
-import type {Notice} from '../components/NoticeBox';
-import Loading from '../components/Loading';
-import StatusBadge from '../components/StatusBadge';
-import {issueStatuses, statusDescriptions, statusLabels} from '../lib/labels';
+import Dialog from '../components/Dialog';
 import {formatDate, shortId} from '../lib/format';
+import {canProcess, changeStatus, nextStatus} from '../lib/issues';
+import {statusLabels} from '../lib/labels';
+import {useIssueActions} from './IssuesPage';
 
 export default function IssueDetailsPage() {
-    const {issueId} = useParams<{ issueId: string }>();
+    const {issueId = ''} = useParams();
+    return <IssueCard key={issueId} id={issueId}/>;
+}
+
+function IssueCard({id}: {id: string}) {
     const {user} = useAuth();
-
-    const [issue, setIssue] = useState<IssueDetails | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [status, setStatus] = useState<IssueStatus>('NEW');
+    const {dismiss, updated} = useIssueActions();
+    const [issue, setIssue] = useState<IssueDetails>();
+    const closeButton = useRef<HTMLButtonElement>(null);
     const [saving, setSaving] = useState(false);
-    const [notice, setNotice] = useState<Notice>();
-
-    const staff = user?.role !== 'RESIDENT';
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+    const target = issue && canProcess(user?.role) ? nextStatus[issue.status] : undefined;
 
     useEffect(() => {
-        if (!issueId) return;
-        setLoading(true);
-        apiRequest<IssueDetails>(`/api/v1/issues/${issueId}`)
-            .then(result => {
-                setIssue(result);
-                setStatus(result.status);
-            })
-            .catch(e => setNotice({
-                type: 'error',
-                text: e instanceof Error ? e.message : 'Не удалось загрузить заявку'
-            }))
-            .finally(() => setLoading(false));
-    }, [issueId]);
+        const controller = new AbortController();
+        const {signal} = controller;
+        apiRequest<IssueDetails>(`/api/v1/issues/${encodeURIComponent(id)}`, {signal})
+            .then(setIssue)
+            .catch(e => { if (!signal.aborted) setError(e.message); });
+        return () => controller.abort();
+    }, [id]);
 
-    async function updateStatus() {
-        if (!issue || status === issue.status) return;
+    async function apply() {
+        if (!target || saving) return;
         setSaving(true);
-        setNotice(undefined);
+        setError('');
+        setMessage('');
         try {
-            const updated = await apiRequest<IssueDetails>(`/api/v1/issues/${issue.id}/status`, {
-                method: 'PATCH',
-                body: JSON.stringify({status})
-            });
-            setIssue(updated);
-            setStatus(updated.status);
-            setNotice({type: 'success', text: 'Статус заявки обновлён'});
+            const result = await changeStatus(id, target);
+            setIssue(result);
+            updated(result);
+            if (!nextStatus[result.status]) closeButton.current?.focus({preventScroll: true});
+            setMessage('Статус обновлён.');
         } catch (e) {
-            setNotice({type: 'error', text: e instanceof Error ? e.message : 'Не удалось изменить статус'});
+            setError(e instanceof Error ? e.message : 'Не удалось изменить статус');
         } finally {
             setSaving(false);
         }
     }
 
-    return (
-        <div className="view-stack">
-            <Link className="back-link" to="/issues">← Все заявки</Link>
-
-            {loading ? (
-                <Loading text="Загружаем заявку…"/>
-            ) : !issue ? (
-                <section className="panel">
-                    <NoticeBox notice={notice}/>
+    return <Dialog detail titleId="detail-title" onDismiss={dismiss}>
+        <div className="detail-content">
+            <header className="detail-header">
+                <h2 id="detail-title">{issue?.title || (error ? 'Заявка недоступна' : 'Загружаем заявку…')}</h2>
+                <small>Заявка №{shortId(id)}</small>
+            </header>
+            {issue && <div className="detail-body">
+                <dl className="details-meta">
+                    <div><dt>Статус</dt><dd><span className="pill" data-status={issue.status}>{statusLabels[issue.status]}</span></dd></div>
+                    <div><dt>Создана</dt><dd>{formatDate(issue.createdAt)}</dd></div>
+                    <div><dt>Категория</dt><dd>{issue.categoryName}</dd></div>
+                    <div><dt>Место</dt><dd>{issue.locationDetails}</dd></div>
+                    <div><dt>Блок</dt><dd>{issue.block || '—'}</dd></div>
+                    <div><dt>Комната</dt><dd>{issue.roomNumber || '—'}</dd></div>
+                </dl>
+                <h3>Описание</h3>
+                <p className="description">{issue.description}</p>
+                <section className="history">
+                    <h3>История статусов</h3>
+                    {issue.statusHistory.map(entry => <div key={entry.id}>
+                        <span className="pill" data-status={entry.toStatus}>
+                            {entry.toStatus === 'NEW' ? 'Заявка создана' : statusLabels[entry.toStatus]}
+                        </span>
+                        <time dateTime={entry.changedAt}>{formatDate(entry.changedAt)}</time>
+                    </div>)}
                 </section>
-            ) : (
-                <>
-                    <PageHeading
-                        eyebrow={`Заявка №${shortId(issue.id)}`}
-                        title={issue.title}
-                        description={`Создана ${formatDate(issue.createdAt)}`}
-                    />
-                    <div className="detail-grid">
-                        <section className="panel detail-main">
-                            <div className="detail-top">
-                                <StatusBadge status={issue.status}/>
-                                <span className="detail-category">{issue.categoryName}</span>
-                            </div>
-                            <div className="detail-section">
-                                <span className="section-label">Описание проблемы</span>
-                                <p className="description-text">{issue.description}</p>
-                            </div>
-                            <div className="detail-section">
-                                <span className="section-label">Место</span>
-                                <div className="location-box">
-                                    <span>⌖</span>
-                                    <div>
-                                        <strong>Блок {issue.block || 'Не указан'}</strong>
-                                        <p>{issue.locationDetails} · комната {issue.roomNumber}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <NoticeBox notice={notice}/>
-                        </section>
-
-                        <aside className="detail-side">
-                            <section className="panel status-panel">
-                                <span className="section-label">Текущий статус</span>
-                                {staff ? (
-                                    <>
-                                        <select
-                                            value={status}
-                                            onChange={e => setStatus(e.target.value as IssueStatus)}
-                                        >
-                                            {issueStatuses.map(value => (
-                                                <option value={value} key={value}>{statusLabels[value]}</option>
-                                            ))}
-                                        </select>
-                                        <button
-                                            className="primary-button full-width"
-                                            type="button"
-                                            onClick={updateStatus}
-                                            disabled={saving || status === issue.status}
-                                        >
-                                            {saving ? 'Сохраняем…' : 'Сохранить статус'}
-                                        </button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <StatusBadge status={issue.status}/>
-                                        <p>{statusDescriptions[issue.status]}</p>
-                                    </>
-                                )}
-                            </section>
-
-                            <section className="panel history-panel">
-                                <span className="section-label">История</span>
-                                <div className="timeline">
-                                    {issue.statusHistory.map(entry => (
-                                        <div className="timeline-item" key={entry.id}>
-                                            <span className="timeline-dot"/>
-                                            <div>
-                                                <strong>
-                                                    {entry.toStatus === 'NEW'
-                                                        ? 'Заявка создана'
-                                                        : `Статус: ${statusLabels[entry.toStatus]}`}
-                                                </strong>
-                                                <small>{formatDate(entry.changedAt)}</small>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </section>
-                        </aside>
-                    </div>
-                </>
-            )}
+            </div>}
         </div>
-    );
+        <footer className="detail-footer">
+            <p className={error ? 'detail-message error' : 'detail-message'} role="status">{error || message}</p>
+            <div className="detail-actions">
+                <button ref={closeButton} className="secondary" onClick={dismiss}>Закрыть</button>
+                {target && <button className="primary" data-target-status={target} disabled={saving} onClick={apply}>
+                    {saving ? 'Сохраняем…' : target === 'CLOSED' ? 'Закрыть заявку' : 'Взять в работу'}
+                </button>}
+            </div>
+        </footer>
+    </Dialog>;
 }

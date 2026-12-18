@@ -1,40 +1,23 @@
+import {Link, useMatch} from 'react-router-dom';
 import {useAuth} from '../auth/AuthContext';
 import {roleLabels} from '../lib/labels';
-import {getInitials} from '../lib/format';
-import Brand from './Brand';
+import SignOutButton from './SignOutButton';
 
 export default function Header() {
-    const {user, signOut} = useAuth();
-
+    const {user} = useAuth();
+    const inProfile = useMatch('/profile');
     if (!user) return null;
 
-    return (
-        <header className="app-header">
-            <div className="mobile-brand">
-                <Brand/>
-            </div>
-            <div className="header-spacer"/>
-            <div className="header-actions">
-                <span className="header-date">Портал общежития</span>
-                <button className="notification-button" type="button" aria-label="Уведомления">♧</button>
-                <div className="user-menu">
-                    <span className="user-avatar">{getInitials(user.fullName || user.login)}</span>
-                    <span className="user-summary">
-                        <strong>{user.fullName}</strong>
-                        <small>{roleLabels[user.role]}</small>
-                    </span>
-                    <button
-                        className="logout-button"
-                        type="button"
-                        aria-label="Выйти"
-                        onClick={() => {
-                            void signOut();
-                        }}
-                    >
-                        ↪
-                    </button>
-                </div>
-            </div>
-        </header>
-    );
+    return <header className="app-header">
+        <div className="navigation">
+            <Link className="brand" to="/issues">DormSupport</Link>
+            {user.role === 'ADMIN' && <Link to="/users">Пользователи</Link>}
+        </div>
+        <div className="account">
+            <Link to={inProfile ? '/issues' : '/profile'} title={inProfile ? 'К заявкам' : 'Мой профиль'}>
+                <strong>{user.fullName}</strong><small>{roleLabels[user.role]}</small>
+            </Link>
+            <SignOutButton iconOnly/>
+        </div>
+    </header>;
 }

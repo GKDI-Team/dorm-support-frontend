@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import type {FormEvent} from 'react';
+import {Link} from 'react-router-dom';
 import {apiRequest} from '../api';
 import type {User, UserRole} from '../api';
 import PageHeading from '../components/PageHeading';
@@ -50,6 +51,7 @@ export default function UsersPage() {
                 eyebrow="Управление доступом"
                 title="Пользователи"
                 description="Создавайте аккаунты жильцов и ответственных сотрудников."
+                action={<Link className="secondary" to="/issues">← К заявкам</Link>}
             />
             <form className="panel form-card" onSubmit={createUser}>
                 <div className="form-intro">
@@ -85,7 +87,7 @@ export default function UsersPage() {
                     </Field>
                 </div>
                 <NoticeBox notice={notice}/>
-                <button className="primary-button full-width" disabled={creating}>
+                <button className="primary" disabled={creating}>
                     {creating ? 'Создаём аккаунт…' : 'Создать аккаунт'}<span>→</span>
                 </button>
             </form>

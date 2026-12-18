@@ -2,9 +2,6 @@ import {useState} from 'react';
 import type {FormEvent} from 'react';
 import {Navigate, useLocation} from 'react-router-dom';
 import {useAuth} from '../auth/AuthContext';
-import Brand from '../components/Brand';
-import Field from '../components/Field';
-import NoticeBox from '../components/NoticeBox';
 import type {Notice} from '../components/NoticeBox';
 
 export default function LoginPage() {
@@ -12,6 +9,7 @@ export default function LoginPage() {
     const location = useLocation();
     const from = (location.state as { from?: string } | null)?.from || '/';
 
+    const [show, setShow] = useState(false);
     const [login, setLogin] = useState('');
     const [password, setPassword] = useState('');
     const [notice, setNotice] = useState<Notice>();
@@ -33,59 +31,39 @@ export default function LoginPage() {
     // Уже авторизован — на странице входа делать нечего.
     if (user) return <Navigate to={from} replace/>;
 
-    return (
-        <main className="auth-page">
-            <div className="auth-decoration decoration-one"/>
-            <div className="auth-decoration decoration-two"/>
-            <section className="auth-layout">
-                <div className="auth-intro">
-                    <Brand/>
-                    <div className="intro-copy">
-                        <span className="eyebrow">Сервис общежития</span>
-                        <h1>Пусть бытовые проблемы решаются проще.</h1>
-                        <p>Создавайте заявки, следите за статусом и помогайте сделать общежитие комфортнее.</p>
-                    </div>
-                    <div className="intro-note">
-                        <span>✦</span>
-                        <p>Все заявки в одном месте — от перегоревшей лампы до протекающего крана.</p>
-                    </div>
+    return <main className="login-page">
+        <div className="login-layout">
+            <header className="login-intro">
+                <div className="brand"><span className="login-brand-mark" aria-hidden="true">D</span>DormSupport</div>
+                <div>
+                    <h1>Заявки по общежитию</h1>
+                    <p>Сообщайте о бытовых проблемах и следите за статусом заявок в личном кабинете.</p>
                 </div>
-                <form className="auth-card" onSubmit={submit}>
-                    <div className="auth-card-heading">
-                        <span className="icon-circle">↗</span>
-                        <div>
-                            <h2>Добро пожаловать</h2>
-                            <p>Войдите в личный кабинет</p>
+            </header>
+            <section className="login-box" aria-labelledby="login-title">
+                <h2 id="login-title">Вход в кабинет</h2>
+                <form className="login-form" onSubmit={submit}>
+                    <div>
+                        <label htmlFor="login">Логин</label>
+                        <input id="login" name="login" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                               value={login} onChange={e => setLogin(e.target.value)} required/>
+                    </div>
+                    <div>
+                        <label htmlFor="password">Пароль</label>
+                        <div className="password-field">
+                            <input id="password" name="password" type={show ? 'text' : 'password'}
+                                   autoComplete="current-password" value={password}
+                                   onChange={e => setPassword(e.target.value)} required/>
+                            <button type="button" className="secondary" aria-controls="password" onClick={() => setShow(!show)}>
+                                {show ? 'Скрыть' : 'Показать'}
+                            </button>
                         </div>
                     </div>
-                    <div className="form-stack">
-                        <Field label="Логин">
-                            <input
-                                value={login}
-                                onChange={e => setLogin(e.target.value)}
-                                placeholder="Введите логин"
-                                autoComplete="username"
-                                required
-                            />
-                        </Field>
-                        <Field label="Пароль">
-                            <input
-                                type="password"
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                placeholder="Введите пароль"
-                                autoComplete="current-password"
-                                required
-                            />
-                        </Field>
-                    </div>
-                    <NoticeBox notice={notice}/>
-                    <button className="primary-button full-width" disabled={loading}>
-                        {loading ? 'Входим…' : 'Войти в аккаунт'}<span>→</span>
-                    </button>
-                    <p className="auth-help">Логин и первоначальный пароль выдаёт администратор общежития.</p>
+                    <p className="login-error" role="alert">{notice?.text}</p>
+                    <button className="primary" disabled={loading}>{loading ? 'Входим…' : 'Войти'}</button>
+                    <p className="login-help">Логин и первоначальный пароль выдаёт администратор общежития.</p>
                 </form>
             </section>
-        </main>
-    );
+        </div>
+    </main>;
 }
