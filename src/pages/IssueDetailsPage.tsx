@@ -83,7 +83,9 @@ function IssueCard({id}: {id: string}) {
             <div className="detail-actions">
                 <button ref={closeButton} className="secondary" onClick={dismiss}>Закрыть</button>
                 {target && <button className="primary" data-target-status={target} disabled={saving} onClick={apply}>
-                    {saving ? 'Сохраняем…' : target === 'CLOSED' ? 'Закрыть заявку' : 'Взять в работу'}
+                    {saving ? 'Сохраняем…' : target === 'CLOSED'
+                        ? 'Закрыть заявку'
+                        : issue.status === 'CLOSED' ? 'Вернуть в работу' : 'Взять в работу'}
                 </button>}
             </div>
         </footer>

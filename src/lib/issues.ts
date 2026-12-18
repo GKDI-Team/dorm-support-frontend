@@ -2,7 +2,8 @@ import {apiRequest, type Issue, type IssueDetails, type IssueStatus, type UserRo
 
 export const nextStatus: Partial<Record<IssueStatus, IssueStatus>> = {
     NEW: 'IN_PROGRESS',
-    IN_PROGRESS: 'CLOSED'
+    IN_PROGRESS: 'CLOSED',
+    CLOSED: 'IN_PROGRESS'
 };
 
 export function canProcess(role?: UserRole) {

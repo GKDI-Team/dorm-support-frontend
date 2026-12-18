@@ -146,7 +146,8 @@ export default function IssuesPage() {
                         <strong role="status">Выбрано: {selection.length}</strong>
                         <button className="primary" data-target-status={target} disabled={!target}
                                 aria-describedby={mixed ? 'batch-hint' : undefined} onClick={() => setConfirm(true)}>
-                            {!target ? 'Изменить статус' : target === 'CLOSED' ? 'Закрыть заявки' : 'Взять в работу'}
+                            {!target ? 'Изменить статус' : target === 'CLOSED' ? 'Закрыть заявки'
+                                : status === 'CLOSED' ? 'Вернуть в работу' : 'Взять в работу'}
                         </button>
                         <button className="text-button" onClick={() => {
                             document.querySelector<HTMLInputElement>('.check input:checked')?.focus({preventScroll: true});
