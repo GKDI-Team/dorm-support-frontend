@@ -1,10 +1,12 @@
-import {Link} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import {useAuth} from '../auth/AuthContext';
 import Info from '../components/Info';
+import SignOutButton from '../components/SignOutButton';
 import {formatDate} from '../lib/format';
 import {roleLabels} from '../lib/labels';
 
 export default function OverviewPage() {
+    const navigate = useNavigate();
     const {user} = useAuth();
     if (!user) return null;
 
@@ -19,7 +21,12 @@ export default function OverviewPage() {
                 <Info label="Комната" value={user.roomNumber || 'Не указана'}/>
                 <Info label="В системе с" value={formatDate(user.createdAt)}/>
             </div>
-            <Link to="/issues">← К заявкам</Link>
+            <div className="profile-actions">
+                <button type="button" className="secondary" onClick={() => navigate('/issues')}>
+                    ← К заявкам
+                </button>
+                <SignOutButton/>
+            </div>
         </section>
     </div>;
 }

@@ -10,7 +10,7 @@ import {statusLabels} from '../lib/labels';
 const filters = {all: 'Все заявки', NEW: 'Новые', IN_PROGRESS: 'В работе', CLOSED: 'Закрытые'};
 type Filter = keyof typeof filters;
 const pageSizes = [5, 10, 20, 50];
-const dateLabel = new Intl.DateTimeFormat('ru', {day: 'numeric', month: 'short'});
+const dateLabel = new Intl.DateTimeFormat('ru', {day: 'numeric', month: 'short', year: 'numeric'});
 
 interface IssueActions {
     created: (issue: Issue) => void;
@@ -141,7 +141,7 @@ export default function IssuesPage() {
         <section className="panel" aria-label="Список заявок">
             <div className="panel-head" data-status={mixed ? 'mixed' : status || ''}>
                 {staff && <div className="staff-tools">
-                    <p id="staff-hint">Для массовой обработки отметьте заявки с одинаковым статусом.</p>
+                    <p id="staff-hint">Для массовой обработки отметьте заявки одного статуса.</p>
                     <div className="batch">
                         <strong role="status">Выбрано: {selection.length}</strong>
                         <button className="primary" data-target-status={target} disabled={!target}
@@ -155,19 +155,19 @@ export default function IssuesPage() {
                         <p id="batch-hint">Выберите заявки одного статуса.</p>
                     </div>
                 </div>}
-                <div className="table-tools">
-                    Дата
-                    <button className="sort-button" data-direction={direction}
-                            onClick={() => { setAscending(!ascending); changePage(0); }}>
-                        <span>{ascending ? 'Сначала старые' : 'Сначала новые'}</span>
-                        <span className="sort-arrow" aria-hidden="true">↓</span>
-                    </button>
-                </div>
+                <button className="sort-button" data-direction={direction} title="Сортировка по дате создания"
+                        onClick={() => { setAscending(!ascending); changePage(0); }}>
+                    <span>{ascending ? 'Сначала старые' : 'Сначала новые'}</span>
+                    <span className="sort-arrow" aria-hidden="true">↓</span>
+                </button>
             </div>
             <table>
                 <thead><tr>
                     {staff && <th className="check" aria-label="Выбор заявки"/>}
-                    <th>Заявка</th><th className="place">Место</th><th className="status-col">Статус</th>
+                    <th className="status-col">Статус</th>
+                    <th className="issue-col">Заявка</th>
+                    <th className="place">Место</th>
+                    <th className="description-col">Описание</th>
                     <th className="date" aria-sort={direction}>Создана</th>
                 </tr></thead>
                 <tbody>{visible.map(issue =>
@@ -179,6 +179,7 @@ export default function IssuesPage() {
                         {staff && <td className="check">{nextStatus[issue.status] &&
                             <input type="checkbox" aria-label={`Выбрать заявку №${shortId(issue.id)}`}
                                    checked={selected.includes(issue.id)} onChange={() => toggle(issue.id)}/>}</td>}
+                        <td className="status-col"><span className="pill">{statusLabels[issue.status]}</span></td>
                         <td>
                             <button className="issue-label">
                                 {issue.title}
@@ -186,8 +187,10 @@ export default function IssuesPage() {
                             <small>{issue.categoryName}</small>
                         </td>
                         <td className="place">{issue.locationDetails}</td>
-                        <td><span className="pill">{statusLabels[issue.status]}</span></td>
-                        <td><time dateTime={issue.createdAt}>{dateLabel.format(new Date(issue.createdAt))}</time></td>
+                        <td className="description-col">
+                            <span className="description-preview">{issue.description}</span>
+                        </td>
+                        <td className="date"><time dateTime={issue.createdAt}>{dateLabel.format(new Date(issue.createdAt))}</time></td>
                     </tr>)}</tbody>
             </table>
             {error ? <p className="empty error" role="alert">{error}</p> :
