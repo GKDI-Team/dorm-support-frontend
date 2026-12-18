@@ -11,7 +11,7 @@ export default function Header() {
     return <header className="app-header">
         <div className="navigation">
             <Link className="brand" to="/issues">DormSupport</Link>
-            {user.role === 'ADMIN' && <Link to="/users">Пользователи</Link>}
+            {user.role === 'ADMIN' && <Link to="/users">+ Добавить пользователя</Link>}
         </div>
         <div className="account">
             <Link to={inProfile ? '/issues' : '/profile'} title={inProfile ? 'К заявкам' : 'Мой профиль'}>
